@@ -23,13 +23,10 @@ const AppContent = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-red-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center mb-4 mx-auto animate-spin">
-            <div className="w-3 h-3 bg-white rounded-full"></div>
-          </div>
-          <p className="text-orange-600 font-semibold">Loading SnappyEats...</p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="font-display text-xl font-extrabold animate-pulse">
+          snappy<span className="text-tomato">eats</span>
+        </p>
       </div>
     );
   }

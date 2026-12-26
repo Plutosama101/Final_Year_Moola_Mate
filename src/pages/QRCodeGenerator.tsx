@@ -160,11 +160,11 @@ const QRCodeGenerator = ({ vendorInfo }: QRCodeGeneratorProps) => {
             />
           </div>
 
-          <div className="border rounded-lg p-4 bg-gray-50">
+          <div className="rounded-xl border-2 border-dashed border-ink/30 p-4 bg-paper">
             {qrCodeSvg && amount > 0 ? (
               <div className="flex flex-col items-center space-y-4">
                 <div 
-                  className="w-48 h-48 border rounded"
+                  className="w-48 h-48 rounded-lg border-2 border-ink bg-white p-2"
                   dangerouslySetInnerHTML={{ __html: qrCodeSvg }}
                 />
                 <div className="text-center space-y-1">
@@ -175,8 +175,8 @@ const QRCodeGenerator = ({ vendorInfo }: QRCodeGeneratorProps) => {
                 </div>
               </div>
             ) : (
-              <div className="w-48 h-48 flex items-center justify-center bg-white rounded mx-auto">
-                <span className="text-sm text-gray-500 text-center">
+              <div className="w-48 h-48 flex items-center justify-center rounded mx-auto">
+                <span className="text-sm text-muted-foreground text-center">
                   {amount <= 0 ? 'Enter amount and item name to generate QR code' : 'Generating QR code...'}
                 </span>
               </div>

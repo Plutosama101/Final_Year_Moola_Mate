@@ -18,7 +18,23 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				sans: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+			},
+			boxShadow: {
+				sticker: '3px 3px 0 0 hsl(var(--ink))',
+				'sticker-lg': '5px 5px 0 0 hsl(var(--ink))',
+			},
 			colors: {
+				ink: 'hsl(var(--ink))',
+				paper: 'hsl(var(--paper))',
+				butter: 'hsl(var(--butter))',
+				blush: 'hsl(var(--blush))',
+				lilac: 'hsl(var(--lilac))',
+				sky: 'hsl(var(--sky))',
+				mint: 'hsl(var(--mint))',
+				tomato: 'hsl(var(--tomato))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

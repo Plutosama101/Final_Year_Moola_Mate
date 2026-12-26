@@ -5,24 +5,24 @@ import { Home, Search, ShoppingBag, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/contexts/UserContext';
 
+const studentNavItems = [
+  { to: '/', icon: Home, label: 'Home', exact: true },
+  { to: '/search', icon: Search, label: 'Explore' },
+  { to: '/orders', icon: ShoppingBag, label: 'Orders' },
+  { to: '/profile', icon: User, label: 'Me' },
+];
+
 const BottomNavigation = () => {
   const { role } = useUser();
 
-  const studentNavItems = [
-    { to: '/', icon: Home, label: 'Home', exact: true },
-    { to: '/search', icon: Search, label: 'Explore' },
-    { to: '/orders', icon: ShoppingBag, label: 'Orders' },
-    { to: '/profile', icon: User, label: 'Profile' },
-  ];
-
-  // Don't show bottom navigation for vendors
+  // Vendors have their own dashboard layout
   if (role === 'vendor') {
     return null;
   }
 
   return (
-    <nav className="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-100 z-50 shadow-lg">
-      <div className="flex items-center justify-around py-2 px-4">
+    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-paper border-t-2 border-ink z-50 md:border-x-2">
+      <div className="flex items-center justify-around px-3 py-2">
         {studentNavItems.map(({ to, icon: Icon, label, exact }) => (
           <NavLink
             key={to}
@@ -30,15 +30,15 @@ const BottomNavigation = () => {
             end={exact}
             className={({ isActive }) =>
               cn(
-                "flex flex-col items-center py-3 px-4 rounded-xl transition-all duration-200 min-w-[60px]",
+                "flex flex-col items-center gap-0.5 rounded-2xl px-4 py-1.5 min-w-[64px] text-xs font-semibold transition-colors",
                 isActive
-                  ? "text-orange-500 bg-orange-50 scale-105"
-                  : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                  ? "bg-butter text-ink border-2 border-ink"
+                  : "border-2 border-transparent text-ink/55 hover:text-ink"
               )
             }
           >
-            <Icon className="w-5 h-5 mb-1" />
-            <span className="text-xs font-medium">{label}</span>
+            <Icon className="w-5 h-5" strokeWidth={2.25} />
+            <span>{label}</span>
           </NavLink>
         ))}
       </div>

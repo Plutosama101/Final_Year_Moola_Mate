@@ -153,7 +153,8 @@ const QRScanner = ({ walletBalance, onPaymentComplete }: QRScannerProps) => {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button 
-          className="w-full bg-blue-600 hover:bg-blue-700"
+          variant="outline"
+          className="w-full h-12 bg-card"
           onClick={handleOpenDialog}
         >
           <Camera className="w-4 h-4 mr-2" />
@@ -165,7 +166,7 @@ const QRScanner = ({ walletBalance, onPaymentComplete }: QRScannerProps) => {
           <DialogTitle>Scan Vendor Payment QR Code</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center space-y-4 py-4">
-          <div className="w-64 h-64 bg-black border rounded-lg overflow-hidden relative">
+          <div className="w-64 h-64 bg-ink border-2 border-ink rounded-2xl overflow-hidden relative">
             <video
               ref={videoRef}
               className="w-full h-full object-cover"

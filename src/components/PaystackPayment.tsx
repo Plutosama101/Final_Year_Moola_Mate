@@ -8,10 +8,48 @@ import { Card, CardContent } from '@/components/ui/card';
 import { CreditCard, Loader2, Shield, CheckCircle, Lock, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { DEMO_MODE } from '@/lib/demo';
 
 interface PaystackPaymentProps {
   onPaymentSuccess: (amount: number, reference: string) => void;
 }
+
+// Defined outside PaystackPayment so the inputs keep focus while typing.
+const InputField = ({
+  id,
+  label,
+  type = "text",
+  placeholder,
+  value,
+  onChange,
+  error
+}: {
+  id: string;
+  label: string;
+  type?: string;
+  placeholder: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  error?: string;
+}) => (
+  <div>
+    <Label htmlFor={id}>{label}</Label>
+    <Input
+      id={id}
+      type={type}
+      placeholder={placeholder}
+      value={value}
+      onChange={onChange}
+      className={`mt-1 ${error ? 'border-red-500 focus:ring-red-500' : ''}`}
+    />
+    {error && (
+      <div className="flex items-center space-x-1 mt-1">
+        <AlertCircle className="w-3 h-3 text-red-500" />
+        <span className="text-xs text-red-500">{error}</span>
+      </div>
+    )}
+  </div>
+);
 
 const PaystackPayment = ({ onPaymentSuccess }: PaystackPaymentProps) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -142,6 +180,19 @@ const PaystackPayment = ({ onPaymentSuccess }: PaystackPaymentProps) => {
     try {
       const reference = `wallet_topup_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
+      if (DEMO_MODE) {
+        // Simulate the Paystack round-trip: no request leaves the browser and no card is charged.
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        onPaymentSuccess(paymentAmount, reference);
+        setPaymentStep('success');
+        setIsLoading(false);
+        setTimeout(() => {
+          setIsOpen(false);
+          resetForm();
+        }, 2000);
+        return;
+      }
+
       console.log('Initiating payment:', { amount: paymentAmount, email, reference });
 
       const { data, error } = await supabase.functions.invoke('paystack-payment', {
@@ -233,6 +284,16 @@ const PaystackPayment = ({ onPaymentSuccess }: PaystackPaymentProps) => {
     }
   };
 
+  const fillTestDetails = () => {
+    setAmount(amount || '2000');
+    setEmail('ada.okafor@student.demo');
+    setCardholderName('Ada Okafor');
+    setCardNumber('4084 0840 8408 4081');
+    setExpiryDate('12/30');
+    setCvv('408');
+    setErrors({});
+  };
+
   const resetForm = () => {
     setAmount('');
     setEmail('');
@@ -245,71 +306,48 @@ const PaystackPayment = ({ onPaymentSuccess }: PaystackPaymentProps) => {
     setErrors({});
   };
 
-  const InputField = ({ 
-    id, 
-    label, 
-    type = "text", 
-    placeholder, 
-    value, 
-    onChange, 
-    error 
-  }: {
-    id: string;
-    label: string;
-    type?: string;
-    placeholder: string;
-    value: string;
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    error?: string;
-  }) => (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type={type}
-        placeholder={placeholder}
-        value={value}
-        onChange={onChange}
-        className={`mt-1 ${error ? 'border-red-500 focus:ring-red-500' : ''}`}
-      />
-      {error && (
-        <div className="flex items-center space-x-1 mt-1">
-          <AlertCircle className="w-3 h-3 text-red-500" />
-          <span className="text-xs text-red-500">{error}</span>
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <Dialog open={isOpen} onOpenChange={(open) => {
       setIsOpen(open);
       if (!open) resetForm();
     }}>
       <DialogTrigger asChild>
-        <Button className="w-full bg-green-600 hover:bg-green-700">
-          <CreditCard className="w-4 h-4 mr-2" />
-          Add Money with Card
+        <Button size="sm" className="w-full">
+          <CreditCard className="w-3.5 h-3.5" />
+          Add by card
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-green-600" />
+            <Shield className="w-5 h-5" />
             Secure Card Payment
           </DialogTitle>
         </DialogHeader>
         
         {paymentStep === 'input' && (
           <div className="space-y-4">
-            <Card className="bg-blue-50 border-blue-200">
+            <Card className="bg-mint/50">
               <CardContent className="p-3">
-                <p className="text-sm text-blue-800">
+                <p className="text-sm font-medium">
                   <Lock className="w-4 h-4 inline mr-1" />
                   SSL Encrypted • Powered by Paystack
                 </p>
               </CardContent>
             </Card>
+
+            {DEMO_MODE && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <p><span className="font-semibold">Demo mode:</span> no card is charged and nothing is sent to Paystack.</p>
+                <button
+                  type="button"
+                  onClick={fillTestDetails}
+                  className="mt-2 text-sm font-semibold text-amber-800 underline underline-offset-2 hover:text-amber-950"
+                >
+                  Fill in test card details
+                </button>
+              </div>
+            )}
 
             <InputField
               id="email"
@@ -392,7 +430,8 @@ const PaystackPayment = ({ onPaymentSuccess }: PaystackPaymentProps) => {
             <Button 
               onClick={handlePayment}
               disabled={isLoading}
-              className="w-full bg-green-600 hover:bg-green-700"
+              variant="accent"
+              className="w-full"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

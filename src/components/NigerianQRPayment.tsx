@@ -6,6 +6,7 @@ import { QrCode } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { NigerianFood } from '@/data/nigerianFood';
 import { storage } from '@/utils/storage';
+import { recordFoodPurchase } from '@/utils/orders';
 
 interface NigerianQRPaymentProps {
   food: NigerianFood;
@@ -22,7 +23,8 @@ const NigerianQRPayment = ({ food, walletBalance, onBalanceChange }: NigerianQRP
       const newBalance = walletBalance - food.price;
       onBalanceChange(newBalance);
       storage.setItem('nigerianWallet', newBalance.toString());
-      
+      recordFoodPurchase(food);
+
       toast({
         title: 'Payment Successful!',
         description: `₦${food.price.toLocaleString()} paid for ${food.name}`,
@@ -42,7 +44,7 @@ const NigerianQRPayment = ({ food, walletBalance, onBalanceChange }: NigerianQRP
       <DialogTrigger asChild>
         <Button 
           size="sm"
-          className="bg-blue-600 hover:bg-blue-700"
+          className="h-8 px-3 text-xs"
         >
           <QrCode className="h-4 w-4 mr-1" />
           Pay ₦{food.price.toLocaleString()}
@@ -53,27 +55,27 @@ const NigerianQRPayment = ({ food, walletBalance, onBalanceChange }: NigerianQRP
           <DialogTitle>Pay for {food.name}</DialogTitle>
         </DialogHeader>
         <div className="text-center space-y-4">
-          <div className="p-4 bg-gray-50 rounded-lg">
+          <div className="p-4 bg-butter/50 border-2 border-ink rounded-xl">
             <h3 className="font-semibold">{food.name}</h3>
-            <p className="text-sm text-gray-600">{food.restaurant}</p>
-            <p className="text-xl font-bold text-green-600">₦{food.price.toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground">{food.restaurant}</p>
+            <p className="font-display text-2xl font-extrabold">₦{food.price.toLocaleString()}</p>
           </div>
           
           <div className="space-y-2">
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-sm text-muted-foreground mb-4">
               Use QR Scanner to scan vendor's payment code or pay directly from wallet
             </p>
             
             <Button 
               onClick={handleWalletPayment}
-              className="w-full bg-green-600 hover:bg-green-700"
+              className="w-full"
               disabled={walletBalance < food.price}
             >
               Pay from Wallet (₦{walletBalance.toLocaleString()})
             </Button>
             
             {walletBalance < food.price && (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-destructive">
                 Insufficient balance. Need ₦{(food.price - walletBalance).toLocaleString()} more.
               </p>
             )}
