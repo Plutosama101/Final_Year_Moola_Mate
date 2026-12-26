@@ -1,22 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Store, 
-  ShoppingBag, 
-  DollarSign, 
-  CheckCircle,
-  Clock,
-  Package,
-  LogOut,
-  Settings,
-  QrCode
-} from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useUser } from '@/contexts/UserContext';
 import PrintableReceipt from '@/components/PrintableReceipt';
 import QRCodeGenerator from '@/pages/QRCodeGenerator';
+import { cn } from '@/lib/utils';
 
 interface Order {
   id: string;
@@ -32,311 +22,282 @@ interface Order {
   timestamp: number;
 }
 
+const minutesAgo = (m: number) => Date.now() - m * 60_000;
+
+const sampleOrders: Order[] = [
+  {
+    id: 'ORD-1042',
+    customerName: 'Tunde Adeyemi',
+    items: [
+      { id: '1', name: 'Jollof Rice + Chicken', price: 800, quantity: 2 },
+      { id: '2', name: 'Chapman', price: 400, quantity: 1 },
+    ],
+    total: 2000,
+    status: 'pending',
+    timestamp: minutesAgo(3),
+  },
+  {
+    id: 'ORD-1041',
+    customerName: 'Chiamaka Obi',
+    items: [{ id: '3', name: 'Pounded Yam + Egusi', price: 1000, quantity: 1 }],
+    total: 1000,
+    status: 'preparing',
+    timestamp: minutesAgo(11),
+  },
+  {
+    id: 'ORD-1040',
+    customerName: 'Ibrahim Musa',
+    items: [
+      { id: '4', name: 'Beef Suya', price: 700, quantity: 1 },
+      { id: '5', name: 'Fried Plantain', price: 300, quantity: 2 },
+    ],
+    total: 1300,
+    status: 'ready',
+    timestamp: minutesAgo(18),
+  },
+  {
+    id: 'ORD-1039',
+    customerName: 'Funke Bello',
+    items: [{ id: '1', name: 'Jollof Rice + Chicken', price: 800, quantity: 1 }],
+    total: 800,
+    status: 'delivered',
+    timestamp: minutesAgo(42),
+  },
+  {
+    id: 'ORD-1038',
+    customerName: 'David Okon',
+    items: [
+      { id: '6', name: 'Moi Moi', price: 350, quantity: 2 },
+      { id: '1', name: 'Jollof Rice + Chicken', price: 800, quantity: 1 },
+    ],
+    total: 1500,
+    status: 'delivered',
+    timestamp: minutesAgo(65),
+  },
+];
+
+const statusStyle: Record<Order['status'], { label: string; className: string }> = {
+  pending: { label: 'New', className: 'bg-tomato text-white' },
+  confirmed: { label: 'Confirmed', className: 'bg-sky' },
+  preparing: { label: 'Cooking', className: 'bg-butter' },
+  ready: { label: 'Ready', className: 'bg-mint' },
+  delivered: { label: 'Collected', className: 'bg-card text-ink/60' },
+};
+
+const nextStep: Partial<Record<Order['status'], { to: Order['status']; label: string }>> = {
+  pending: { to: 'confirmed', label: 'Accept' },
+  confirmed: { to: 'preparing', label: 'Start cooking' },
+  preparing: { to: 'ready', label: 'Mark ready' },
+  ready: { to: 'delivered', label: 'Collected' },
+};
+
+const naira = (n: number) => `₦${n.toLocaleString()}`;
+
+const timeAgo = (ts: number) => {
+  const m = Math.round((Date.now() - ts) / 60_000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  return `${Math.floor(m / 60)} hr ago`;
+};
+
+const StatusPill = ({ status }: { status: Order['status'] }) => (
+  <span className={cn('rounded-full border-[1.5px] border-ink px-2.5 py-0.5 text-xs font-bold', statusStyle[status].className)}>
+    {statusStyle[status].label}
+  </span>
+);
+
 const VendorDashboard = () => {
-  const { user, logout } = useUser();
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { user, logout, isDemo } = useUser();
+  const [orders, setOrders] = useState<Order[]>(sampleOrders);
   const [activeTab, setActiveTab] = useState('overview');
 
-  useEffect(() => {
-    const sampleOrders: Order[] = [
-      {
-        id: 'ORD001',
-        customerName: 'John Doe',
-        items: [
-          { id: '1', name: 'Jollof Rice', price: 1500, quantity: 2 },
-          { id: '2', name: 'Fried Chicken', price: 2000, quantity: 1 }
-        ],
-        total: 5000,
-        status: 'pending',
-        timestamp: Date.now() - 300000
-      },
-      {
-        id: 'ORD002',
-        customerName: 'Jane Smith',
-        items: [
-          { id: '3', name: 'Pounded Yam', price: 2500, quantity: 1 },
-          { id: '4', name: 'Egusi Soup', price: 2000, quantity: 1 }
-        ],
-        total: 4500,
-        status: 'preparing',
-        timestamp: Date.now() - 600000
-      }
-    ];
-    setOrders(sampleOrders);
-  }, []);
+  const vendorName = user?.user_metadata?.name || 'Your kitchen';
 
   const updateOrderStatus = (orderId: string, newStatus: Order['status']) => {
-    setOrders(prev => prev.map(order => 
-      order.id === orderId ? { ...order, status: newStatus } : order
-    ));
-  };
-
-  const getStatusColor = (status: Order['status']) => {
-    switch (status) {
-      case 'pending': return 'bg-yellow-500';
-      case 'confirmed': return 'bg-blue-500';
-      case 'preparing': return 'bg-orange-500';
-      case 'ready': return 'bg-green-500';
-      case 'delivered': return 'bg-gray-500';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const getStatusIcon = (status: Order['status']) => {
-    switch (status) {
-      case 'pending': return <Clock className="w-4 h-4" />;
-      case 'confirmed': return <CheckCircle className="w-4 h-4" />;
-      case 'preparing': return <Package className="w-4 h-4" />;
-      case 'ready': return <CheckCircle className="w-4 h-4" />;
-      case 'delivered': return <CheckCircle className="w-4 h-4" />;
-      default: return <Clock className="w-4 h-4" />;
-    }
-  };
-
-  const handleLogout = () => {
-    logout();
+    setOrders((prev) => prev.map((order) => (order.id === orderId ? { ...order, status: newStatus } : order)));
   };
 
   const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
-  const pendingOrders = orders.filter(order => order.status === 'pending').length;
-  const completedOrders = orders.filter(order => order.status === 'delivered').length;
+  const openOrders = orders.filter((o) => o.status !== 'delivered');
+  const newOrders = orders.filter((o) => o.status === 'pending').length;
+
+  // Best sellers, worked out from the orders above.
+  const itemTotals = Object.values(
+    orders.flatMap((o) => o.items).reduce<Record<string, { name: string; qty: number; revenue: number }>>((acc, item) => {
+      acc[item.name] ??= { name: item.name, qty: 0, revenue: 0 };
+      acc[item.name].qty += item.quantity;
+      acc[item.name].revenue += item.price * item.quantity;
+      return acc;
+    }, {}),
+  ).sort((a, b) => b.revenue - a.revenue);
+  const topRevenue = itemTotals[0]?.revenue || 1;
 
   const vendorInfo = {
-    name: user?.user_metadata?.name || 'Campus Vendor',
+    name: vendorName,
     id: user?.id || 'vendor_001',
-    address: 'University Campus'
+    address: 'University Campus',
+  };
+
+  const OrderRow = ({ order, detailed = false }: { order: Order; detailed?: boolean }) => {
+    const step = nextStep[order.status];
+    return (
+      <li className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-display font-bold leading-tight">{order.customerName}</p>
+            <p className="text-xs text-muted-foreground">
+              {order.id} · {timeAgo(order.timestamp)}
+            </p>
+          </div>
+          <StatusPill status={order.status} />
+        </div>
+
+        {detailed && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {order.items.map((item) => (
+              <li key={item.id + item.name} className="flex justify-between">
+                <span>
+                  <span className="font-semibold">{item.quantity}×</span> {item.name}
+                </span>
+                <span className="tabular-nums">{naira(item.price * item.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="font-display text-lg font-extrabold tabular-nums">{naira(order.total)}</p>
+          <div className="flex items-center gap-2">
+            <PrintableReceipt
+              receiptId={order.id}
+              customerName={order.customerName}
+              items={order.items}
+              total={order.total}
+              timestamp={order.timestamp}
+              vendorName={vendorName}
+            />
+            {step && (
+              <Button size="sm" variant={order.status === 'pending' ? 'accent' : 'default'} onClick={() => updateOrderStatus(order.id, step.to)}>
+                {step.label}
+              </Button>
+            )}
+          </div>
+        </div>
+      </li>
+    );
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-red-50">
-      {/* Vendor Header with Logout */}
-      <header className="bg-white border-b border-gray-100 shadow-sm">
-        <div className="px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center">
-              <Store className="w-5 h-5 text-white" />
+    <div className="min-h-screen">
+      <header className="border-b-2 border-ink bg-paper/95 backdrop-blur-sm sticky top-0 z-40">
+        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="shrink-0 w-10 h-10 rounded-full border-2 border-ink bg-lilac font-display font-extrabold flex items-center justify-center">
+              {vendorName.charAt(0)}
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">Vendor Dashboard</h1>
-              <p className="text-sm text-gray-600">Welcome, {user?.user_metadata?.name || 'Vendor'}</p>
+            <div className="min-w-0">
+              <p className="eyebrow flex items-center gap-1.5">
+                Vendor
+                {isDemo && <span className="rounded-full border-[1.5px] border-ink bg-butter px-1.5 py-px text-[10px] text-ink">Demo</span>}
+              </p>
+              <h1 className="truncate text-lg font-extrabold leading-tight">{vendorName}</h1>
             </div>
           </div>
-          
-          <div className="flex items-center space-x-2">
-            <Button 
-              variant="ghost" 
-              size="sm"
-              className="flex items-center space-x-2"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Settings</span>
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={handleLogout}
-              className="flex items-center space-x-2 text-red-600 border-red-200 hover:bg-red-50"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Logout</span>
-            </Button>
-          </div>
+          <Button variant="outline" size="sm" onClick={logout}>
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Log out</span>
+          </Button>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="px-4 py-6 space-y-6">
+      <main className="max-w-3xl mx-auto px-4 py-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="overview">Today</TabsTrigger>
             <TabsTrigger value="orders">Orders</TabsTrigger>
-            <TabsTrigger value="qr-generator">QR Generator</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="qr-generator">QR</TabsTrigger>
+            <TabsTrigger value="analytics">Sales</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="space-y-6">
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-                  <DollarSign className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">₦{totalRevenue.toLocaleString()}</div>
-                  <p className="text-xs text-muted-foreground">+12% from last month</p>
-                </CardContent>
-              </Card>
+          <TabsContent value="overview" className="mt-6 space-y-6">
+            <h2 className="text-[1.75rem] leading-[1.05] font-extrabold">
+              {newOrders > 0 ? (
+                <>
+                  <span className="highlight">{newOrders} new</span> {newOrders === 1 ? 'order' : 'orders'} waiting
+                </>
+              ) : (
+                <>All caught up. Nice.</>
+              )}
+            </h2>
 
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Pending Orders</CardTitle>
-                  <ShoppingBag className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{pendingOrders}</div>
-                  <p className="text-xs text-muted-foreground">Requires attention</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Completed Orders</CardTitle>
-                  <CheckCircle className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{completedOrders}</div>
-                  <p className="text-xs text-muted-foreground">This week</p>
-                </CardContent>
-              </Card>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Taken today', value: naira(totalRevenue), tint: 'bg-butter' },
+                { label: 'Still open', value: openOrders.length, tint: 'bg-sky' },
+                { label: 'Orders', value: orders.length, tint: 'bg-mint' },
+              ].map(({ label, value, tint }) => (
+                <div key={label} className={cn('rounded-2xl border-2 border-ink p-3 sm:p-4', tint)}>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/70">{label}</p>
+                  <p className="mt-1 font-display text-xl sm:text-2xl font-extrabold tabular-nums">{value}</p>
+                </div>
+              ))}
             </div>
 
-            {/* Recent Orders */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Orders</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {orders.slice(0, 3).map((order) => (
-                    <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div>
-                        <p className="font-medium">{order.customerName}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {order.items.length} items • ₦{order.total.toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge className={`${getStatusColor(order.status)} text-white`}>
-                          {getStatusIcon(order.status)}
-                          <span className="ml-1 capitalize">{order.status}</span>
-                        </Badge>
-                        <PrintableReceipt
-                          receiptId={order.id}
-                          customerName={order.customerName}
-                          items={order.items}
-                          total={order.total}
-                          timestamp={order.timestamp}
-                          vendorName="Your Restaurant"
-                        />
-                      </div>
-                    </div>
+            <div>
+              <div className="flex items-baseline justify-between mb-2">
+                <h3 className="text-lg font-extrabold">On the counter</h3>
+                <button type="button" className="text-sm font-semibold underline underline-offset-4 decoration-2" onClick={() => setActiveTab('orders')}>
+                  See all
+                </button>
+              </div>
+              {openOrders.length === 0 ? (
+                <p className="rounded-2xl border-2 border-dashed border-ink/40 p-6 text-center text-sm text-muted-foreground">
+                  Nothing open right now.
+                </p>
+              ) : (
+                <ul className="divide-y-2 divide-ink/10 rounded-2xl border-2 border-ink bg-card">
+                  {openOrders.map((order) => (
+                    <OrderRow key={order.id} order={order} />
                   ))}
-                </div>
-              </CardContent>
-            </Card>
+                </ul>
+              )}
+            </div>
           </TabsContent>
 
-          <TabsContent value="orders" className="space-y-6">
+          <TabsContent value="orders" className="mt-6">
+            <ul className="divide-y-2 divide-ink/10 rounded-2xl border-2 border-ink bg-card">
+              {orders.map((order) => (
+                <OrderRow key={order.id} order={order} detailed />
+              ))}
+            </ul>
+          </TabsContent>
+
+          <TabsContent value="qr-generator" className="mt-6">
+            <QRCodeGenerator vendorInfo={vendorInfo} />
+          </TabsContent>
+
+          <TabsContent value="analytics" className="mt-6">
             <Card>
               <CardHeader>
-                <CardTitle>All Orders</CardTitle>
+                <CardTitle>What's selling</CardTitle>
+                <p className="text-sm text-muted-foreground">By takings, across today's {orders.length} orders.</p>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {orders.map((order) => (
-                    <div key={order.id} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <h3 className="font-semibold">Order #{order.id}</h3>
-                          <p className="text-sm text-muted-foreground">{order.customerName}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge className={`${getStatusColor(order.status)} text-white`}>
-                            {getStatusIcon(order.status)}
-                            <span className="ml-1 capitalize">{order.status}</span>
-                          </Badge>
-                          <PrintableReceipt
-                            receiptId={order.id}
-                            customerName={order.customerName}
-                            items={order.items}
-                            total={order.total}
-                            timestamp={order.timestamp}
-                            vendorName="Your Restaurant"
-                          />
-                        </div>
+                <ul className="space-y-3">
+                  {itemTotals.map((item) => (
+                    <li key={item.name}>
+                      <div className="flex justify-between text-sm">
+                        <span className="font-semibold">{item.name}</span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {item.qty} sold · <span className="font-semibold text-ink">{naira(item.revenue)}</span>
+                        </span>
                       </div>
-                      <div className="space-y-2 mb-3">
-                        {order.items.map((item) => (
-                          <div key={item.id} className="flex justify-between text-sm">
-                            <span>{item.quantity}x {item.name}</span>
-                            <span>₦{(item.price * item.quantity).toLocaleString()}</span>
-                          </div>
-                        ))}
+                      <div className="mt-1.5 h-3 rounded-full border-[1.5px] border-ink bg-paper overflow-hidden">
+                        <div className="h-full bg-tomato" style={{ width: `${(item.revenue / topRevenue) * 100}%` }} />
                       </div>
-                      <div className="flex justify-between items-center">
-                        <p className="font-semibold">Total: ₦{order.total.toLocaleString()}</p>
-                        <div className="flex gap-2">
-                          {order.status === 'pending' && (
-                            <Button 
-                              size="sm" 
-                              onClick={() => updateOrderStatus(order.id, 'confirmed')}
-                              className="bg-blue-600 hover:bg-blue-700"
-                            >
-                              Confirm
-                            </Button>
-                          )}
-                          {order.status === 'confirmed' && (
-                            <Button 
-                              size="sm" 
-                              onClick={() => updateOrderStatus(order.id, 'preparing')}
-                              className="bg-orange-600 hover:bg-orange-700"
-                            >
-                              Start Preparing
-                            </Button>
-                          )}
-                          {order.status === 'preparing' && (
-                            <Button 
-                              size="sm" 
-                              onClick={() => updateOrderStatus(order.id, 'ready')}
-                              className="bg-green-600 hover:bg-green-700"
-                            >
-                              Mark Ready
-                            </Button>
-                          )}
-                          {order.status === 'ready' && (
-                            <Button 
-                              size="sm" 
-                              onClick={() => updateOrderStatus(order.id, 'delivered')}
-                              className="bg-gray-600 hover:bg-gray-700"
-                            >
-                              Mark Delivered
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                    </li>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="qr-generator" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <QrCode className="w-5 h-5" />
-                  Generate Payment QR Codes
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <QRCodeGenerator vendorInfo={vendorInfo} />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="analytics" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Analytics & Reports</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <DollarSign className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-muted-foreground">Analytics dashboard coming soon...</p>
-                  <Button className="mt-4">View Reports</Button>
-                </div>
+                </ul>
               </CardContent>
             </Card>
           </TabsContent>

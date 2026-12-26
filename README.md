@@ -1,59 +1,39 @@
-## Project info
+# SnappyEats
 
-**URL**: https://lovable.dev/projects/7f9a9a99-9d80-40b6-9b38-37c3b2ac2a75
+Cashless campus dining: students top up a wallet and pay vendors by QR code; vendors track orders and print receipts.
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Running it
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Then open http://localhost:5173.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Demo mode (default)
 
-**Use GitHub Codespaces**
+The app runs in **demo mode** unless you turn it off, so it can be tested and presented without real accounts:
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+- Picking **Student** or **Vendor** on the first screen signs you in straight away as a sample user. No email or password.
+- Wallet top-ups, card payments, orders and profile edits are simulated and stored in the browser's `localStorage`. Nothing is sent to Supabase or Paystack, and no card is charged. The card form has a "Fill in test card details" button.
+- Each new demo session starts with ₦5,000 and two past orders. Logging out resets it.
+- Shareable links skip the role screen: `/?as=student` or `/?as=vendor`.
 
-## What technologies are used for this project?
+To use the real Supabase sign-in and Paystack flow, create `.env.local` with:
 
-This project is built with:
+```
+VITE_DEMO_MODE=false
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+and restart the dev server.
 
-## How can I deploy this project?
+## Tech stack
 
-Simply open [Lovable](https://lovable.dev/projects/7f9a9a99-9d80-40b6-9b38-37c3b2ac2a75) and click on Share -> Publish.
+- Vite + React + TypeScript
+- Tailwind CSS with shadcn/ui components
+- Supabase (auth, database, edge functions for Paystack), used only when demo mode is off
 
-## Can I connect a custom domain to my Lovable project?
+## Deploying
 
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+`npm run build` writes a static site to `dist/`, which any static host (Netlify, Vercel, Cloudflare Pages, GitHub Pages) can serve.

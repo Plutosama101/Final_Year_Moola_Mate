@@ -3,6 +3,16 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
 import { useToast } from '@/hooks/use-toast';
+import {
+  DEMO_MODE,
+  DemoRole,
+  createDemoUser,
+  loadDemoUser,
+  saveDemoUser,
+  roleFromUrl,
+  clearRoleFromUrl,
+} from '@/lib/demo';
+import { seedDemoOrders } from '@/utils/orders';
 
 export type UserRole = 'student' | 'vendor' | null;
 
@@ -16,9 +26,21 @@ interface UserContextType {
   showAuthDialog: boolean;
   setShowAuthDialog: (show: boolean) => void;
   loading: boolean;
+  isDemo: boolean;
+  /** Demo mode only: sign in instantly as a sample user. */
+  loginAsDemo: (role: DemoRole) => void;
+  /** Updates the signed-in user's profile details (locally in demo mode, in Supabase otherwise). */
+  updateProfile: (data: Record<string, string>) => Promise<{ error: string | null }>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
+
+const resetDemoWallet = () => {
+  localStorage.setItem('nigerianWallet', '5000');
+  localStorage.removeItem('paymentHistory');
+  if (DEMO_MODE) seedDemoOrders();
+  else localStorage.removeItem('userOrders');
+};
 
 export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -28,64 +50,62 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
-    console.log('Setting up auth state listener...');
-    
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        console.log('Auth state changed:', event, session);
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
-        
-        // Load role from localStorage when user is authenticated
-        if (session?.user) {
-          const savedRole = localStorage.getItem('userRole') as UserRole;
-          if (savedRole) {
-            setRole(savedRole);
-          } else {
-            // If no saved role, try to get from user metadata
-            const metadataRole = session.user.user_metadata?.role as UserRole;
-            if (metadataRole) {
-              setRole(metadataRole);
-              localStorage.setItem('userRole', metadataRole);
-            }
-          }
-        } else {
-          setRole(null);
-          localStorage.removeItem('userRole');
-        }
-      }
-    );
+  const startDemoSession = (demoRole: DemoRole) => {
+    const demoUser = createDemoUser(demoRole);
+    saveDemoUser(demoUser);
+    localStorage.setItem('userRole', demoRole);
+    setUser(demoUser);
+    setRole(demoRole);
+  };
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log('Initial session check:', session);
+  useEffect(() => {
+    if (DEMO_MODE) {
+      const urlRole = roleFromUrl();
+      const existing = loadDemoUser();
+      const existingRole = existing?.user_metadata?.role as DemoRole | undefined;
+
+      if (urlRole && urlRole !== existingRole) {
+        resetDemoWallet();
+        startDemoSession(urlRole);
+      } else if (existing && existingRole) {
+        setUser(existing);
+        setRole(existingRole);
+      }
+      clearRoleFromUrl();
+      setLoading(false);
+      return;
+    }
+
+    const applySession = (session: Session | null) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
-      
+
       if (session?.user) {
         const savedRole = localStorage.getItem('userRole') as UserRole;
-        if (savedRole) {
-          setRole(savedRole);
-        } else {
-          // If no saved role, try to get from user metadata
-          const metadataRole = session.user.user_metadata?.role as UserRole;
-          if (metadataRole) {
-            setRole(metadataRole);
-            localStorage.setItem('userRole', metadataRole);
-          }
+        const metadataRole = session.user.user_metadata?.role as UserRole;
+        const resolved = savedRole || metadataRole;
+        if (resolved) {
+          setRole(resolved);
+          localStorage.setItem('userRole', resolved);
         }
       }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session);
+      if (!session?.user) {
+        setRole(null);
+        localStorage.removeItem('userRole');
+      }
     });
+
+    supabase.auth.getSession().then(({ data: { session } }) => applySession(session));
 
     return () => subscription.unsubscribe();
   }, []);
 
   const handleSetRole = (newRole: UserRole) => {
-    console.log('Setting role:', newRole);
     setRole(newRole);
     if (newRole) {
       localStorage.setItem('userRole', newRole);
@@ -94,21 +114,48 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const loginAsDemo = (demoRole: DemoRole) => {
+    resetDemoWallet();
+    startDemoSession(demoRole);
+    toast({
+      title: `Signed in as demo ${demoRole}`,
+      description: 'Demo mode: nothing here is a real account or a real payment.',
+    });
+  };
+
+  const updateProfile = async (data: Record<string, string>) => {
+    if (!user) return { error: 'Not signed in' };
+
+    if (DEMO_MODE) {
+      const updated = { ...user, user_metadata: { ...user.user_metadata, ...data } } as User;
+      saveDemoUser(updated);
+      setUser(updated);
+      return { error: null };
+    }
+
+    const { data: result, error } = await supabase.auth.updateUser({ data });
+    if (error) return { error: error.message };
+    if (result.user) setUser(result.user);
+    return { error: null };
+  };
+
   const logout = async () => {
     try {
-      console.log('Logging out user...');
-      await supabase.auth.signOut();
+      if (DEMO_MODE) {
+        saveDemoUser(null);
+      } else {
+        await supabase.auth.signOut();
+      }
       setUser(null);
       setSession(null);
       setRole(null);
       localStorage.removeItem('userRole');
-      localStorage.removeItem('nigerianWallet');
-      localStorage.setItem('nigerianWallet', '5000');
+      resetDemoWallet();
       setShowAuthDialog(false);
-      
+
       toast({
-        title: "Logged out successfully",
-        description: "You have been logged out of SnappyEats",
+        title: "Logged out",
+        description: DEMO_MODE ? "Pick a role to start the demo again" : "You have been logged out",
       });
     } catch (error) {
       console.error('Error logging out:', error);
@@ -130,7 +177,10 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       isAuthenticated: !!user,
       showAuthDialog,
       setShowAuthDialog,
-      loading
+      loading,
+      isDemo: DEMO_MODE,
+      loginAsDemo,
+      updateProfile,
     }}>
       {children}
     </UserContext.Provider>

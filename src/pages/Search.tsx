@@ -2,11 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Search as SearchIcon, Filter, ArrowLeft } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Search as SearchIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import RestaurantCard from '@/components/RestaurantCard';
-import CategoryCard from '@/components/CategoryCard';
 import { nigerianRestaurants, nigerianFoodCategories } from '@/data/nigerianFood';
 import { storage } from '@/utils/storage';
 import { useToast } from '@/hooks/use-toast';
@@ -103,113 +102,89 @@ const Search = () => {
     return matchesSearch && matchesCategory;
   });
 
+  // Only offer categories that at least one kitchen actually serves.
+  const availableCategories = nigerianFoodCategories.filter((category) =>
+    nigerianRestaurants.some((r) => r.foods.some((f) => f.category === category.name)),
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-100 px-4 py-4">
-        <div className="flex items-center space-x-4">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={() => navigate('/')}
-            className="p-2"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex-1 relative">
-            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input 
-              placeholder="Search restaurants, dishes..." 
-              className="pl-10 pr-4 border-gray-200 rounded-xl"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <Button variant="outline" size="sm" className="p-2 rounded-xl">
-            <Filter className="w-4 h-4" />
-          </Button>
+    <div className="pb-24">
+      <div className="px-4 pt-6">
+        <h1 className="text-[1.75rem] leading-[1.05] font-extrabold">
+          Every kitchen on <span className="highlight">campus</span>
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">Search by dish or vendor, or narrow it down below.</p>
+
+        <div className="relative mt-4">
+          <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/50" />
+          <Input
+            placeholder="Search restaurants, dishes…"
+            className="pl-10"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+
+        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+          {availableCategories.map((category) => (
+            <button
+              key={category.name}
+              type="button"
+              onClick={() => handleCategoryClick(category.name)}
+              className={cn(
+                'shrink-0 rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                selectedCategory === category.name ? 'bg-ink text-paper' : 'bg-card hover:bg-butter/60',
+              )}
+            >
+              {category.name}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="px-4 py-6 space-y-6">
-        {/* Categories */}
-        <div>
-          <h3 className="text-lg font-bold text-gray-900 mb-4">Categories</h3>
-          <div className="flex overflow-x-auto space-x-4 pb-2 scrollbar-hide">
-            {nigerianFoodCategories.map((category) => (
-              <div 
-                key={category.name}
-                onClick={() => handleCategoryClick(category.name)}
-                className={`cursor-pointer transition-all ${
-                  selectedCategory === category.name ? 'ring-2 ring-orange-500 scale-105' : ''
-                }`}
-              >
-                <CategoryCard {...category} />
-              </div>
-            ))}
-          </div>
-          {selectedCategory && (
-            <div className="flex items-center space-x-2 mt-3">
-              <Badge variant="secondary" className="bg-orange-100 text-orange-700">
-                {selectedCategory}
-              </Badge>
-              <button 
-                onClick={() => setSelectedCategory('')}
-                className="text-sm text-gray-500 hover:text-gray-700"
-              >
-                Clear filter
-              </button>
-            </div>
-          )}
+      <div className="px-4 pt-6">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-lg font-extrabold">
+            {searchQuery ? `Results for “${searchQuery}”` : selectedCategory || 'All kitchens'}
+          </h2>
+          <span className="text-sm text-muted-foreground">{filteredRestaurants.length} found</span>
         </div>
 
-        {/* Results */}
-        <div>
-          <h3 className="text-lg font-bold text-gray-900 mb-4">
-            {searchQuery ? `Results for "${searchQuery}"` : 'All Restaurants'}
-            <span className="text-sm font-normal text-gray-500 ml-2">
-              ({filteredRestaurants.length} found)
-            </span>
-          </h3>
-          
-          {isLoading ? (
-            <div className="text-center py-8">
-              <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-              <p className="text-gray-600">Searching...</p>
-            </div>
-          ) : filteredRestaurants.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4">
-              {filteredRestaurants.map((restaurant) => (
-                <RestaurantCard
-                  key={restaurant.id}
-                  {...restaurant}
-                  onAddToCart={handleAddToCart}
-                  onToggleFavorite={() => handleToggleFavorite(restaurant.id)}
-                  isFavorite={favoriteIds.includes(restaurant.id)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-12 bg-white rounded-2xl shadow-sm border border-gray-100">
-              <div className="text-6xl mb-4">🔍</div>
-              <h3 className="text-lg font-semibold mb-2">No results found</h3>
-              <p className="text-gray-600 mb-4">
-                {searchQuery ? `No restaurants found for "${searchQuery}"` : 'No restaurants match your filters'}
-              </p>
-              {(searchQuery || selectedCategory) && (
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedCategory('');
-                  }}
-                >
-                  Clear all filters
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+        {isLoading ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">Searching…</p>
+        ) : filteredRestaurants.length > 0 ? (
+          <div className="space-y-3">
+            {filteredRestaurants.map((restaurant) => (
+              <RestaurantCard
+                key={restaurant.id}
+                {...restaurant}
+                onAddToCart={handleAddToCart}
+                onToggleFavorite={() => handleToggleFavorite(restaurant.id)}
+                isFavorite={favoriteIds.includes(restaurant.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border-2 border-dashed border-ink/40 px-6 py-10 text-center">
+            <p className="font-display text-lg font-bold">Nobody's cooking that.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {searchQuery ? `No kitchens match “${searchQuery}”.` : 'No kitchens match this filter.'}
+            </p>
+            {(searchQuery || selectedCategory) && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('');
+                }}
+              >
+                Clear search
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

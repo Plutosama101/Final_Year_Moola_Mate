@@ -1,13 +1,12 @@
 
 import React, { useState } from 'react';
-import { Bell, User, MapPin } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Bell, MapPin } from 'lucide-react';
 import { useUser } from '@/contexts/UserContext';
 import { useNavigate } from 'react-router-dom';
 import NotificationSystem, { Notification } from '@/components/NotificationSystem';
 
 const Header = () => {
-  const { user, role } = useUser();
+  const { user, role, isDemo } = useUser();
   const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([
@@ -30,7 +29,10 @@ const Header = () => {
   ]);
 
   // Get user name from metadata or fall back to email
-  const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || 'User';
+  const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || 'there';
+  const firstName = userName.split(' ')[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
 
   const handleProfileClick = () => {
     if (role === 'student') {
@@ -63,45 +65,46 @@ const Header = () => {
 
   return (
     <>
-      <header className="fixed top-0 left-1/2 transform -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-sm border-b border-gray-100 z-50 shadow-sm">
-        <div className="px-4 py-4 flex items-center justify-between">
-          {/* Location & Greeting */}
-          <div className="flex-1">
-            <div className="flex items-center space-x-1 mb-1">
-              <MapPin className="w-4 h-4 text-gray-500" />
-              <span className="text-sm text-gray-600">Campus Location</span>
+      <header className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-paper/95 backdrop-blur-sm border-b-2 border-ink z-50 md:border-x-2">
+        <div className="px-4 h-16 flex items-center justify-between">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>On campus</span>
+              {isDemo && (
+                <span className="ml-1.5 rounded-full border-[1.5px] border-ink bg-butter px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-ink">
+                  Demo
+                </span>
+              )}
             </div>
-            <h1 className="text-lg font-bold text-gray-900">
-              Hello, {userName} 👋
+            <h1 className="truncate text-lg font-extrabold leading-tight">
+              {greeting}, {firstName}
             </h1>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center space-x-3">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="relative p-2 hover:bg-gray-100 rounded-full"
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="relative w-10 h-10 rounded-full border-2 border-ink bg-card flex items-center justify-center hover:bg-butter/60"
               onClick={handleNotificationClick}
             >
-              <Bell className="w-5 h-5 text-gray-700" />
+              <Bell className="w-[18px] h-[18px]" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-xs text-white flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-tomato border-2 border-ink rounded-full text-[10px] font-bold text-white flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
-            </Button>
-            
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="p-2 hover:bg-gray-100 rounded-full"
+            </button>
+
+            <button
+              type="button"
+              aria-label="Profile"
+              className="w-10 h-10 rounded-full border-2 border-ink bg-lilac font-display font-extrabold text-sm flex items-center justify-center"
               onClick={handleProfileClick}
             >
-              <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
-                <User className="w-4 h-4 text-white" />
-              </div>
-            </Button>
+              {firstName.charAt(0).toUpperCase()}
+            </button>
           </div>
         </div>
       </header>

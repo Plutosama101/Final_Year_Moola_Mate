@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
 import { 
   User, 
   Mail, 
@@ -26,7 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
 const Profile = () => {
-  const { user, logout, role } = useUser();
+  const { user, logout, role, updateProfile, isDemo } = useUser();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
@@ -53,16 +52,13 @@ const Profile = () => {
   const handleSaveProfile = async () => {
     setIsSaving(true);
     try {
-      // Update user metadata in Supabase Auth
-      const { error: authError } = await supabase.auth.updateUser({
-        data: {
-          full_name: editData.full_name,
-          name: editData.full_name, // Keep both for compatibility
-          phone_number: editData.phone_number,
-          phone: editData.phone_number, // Keep both for compatibility
-          department: editData.department,
-          matric_number: editData.matric_number
-        }
+      const { error: authError } = await updateProfile({
+        full_name: editData.full_name,
+        name: editData.full_name, // Keep both for compatibility
+        phone_number: editData.phone_number,
+        phone: editData.phone_number, // Keep both for compatibility
+        department: editData.department,
+        matric_number: editData.matric_number
       });
 
       if (authError) {
@@ -75,8 +71,8 @@ const Profile = () => {
         return;
       }
 
-      // Try to update profile table if it exists
-      try {
+      // Try to update profile table if it exists (skipped in demo mode)
+      if (!isDemo) try {
         const { error: profileError } = await supabase
           .from('profiles')
           .upsert({
@@ -103,9 +99,6 @@ const Profile = () => {
         description: "Your profile has been updated successfully",
       });
       setIsEditing(false);
-      
-      // Refresh the page to show updated data
-      window.location.reload();
     } catch (error) {
       console.error('Error updating profile:', error);
       toast({
@@ -128,74 +121,47 @@ const Profile = () => {
     setIsEditing(false);
   };
 
-  const profileStats = [
-    { label: 'Total Orders', value: '12', icon: '🍽️' },
-    { label: 'Favorite Restaurants', value: '5', icon: '❤️' },
-    { label: 'Points Earned', value: '240', icon: '⭐' },
-  ];
+  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'You';
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20">
-      <div className="bg-gradient-to-r from-orange-500 to-red-500 pt-16 pb-8">
-        <div className="px-4 text-center text-white">
-          <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
-            <User className="w-10 h-10 text-orange-500" />
-          </div>
-          <h1 className="text-2xl font-bold mb-1">
-            {user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'}
-          </h1>
-          <Badge className="bg-white/20 text-white border-white/30">
-            {role === 'student' ? 'Student' : 'Vendor'}
-          </Badge>
+    <div className="pb-24">
+      <div className="px-4 pt-6 pb-2 flex items-center gap-4">
+        <div className="shrink-0 w-16 h-16 rounded-full border-2 border-ink bg-lilac font-display text-2xl font-extrabold flex items-center justify-center -rotate-3">
+          {displayName.charAt(0).toUpperCase()}
+        </div>
+        <div className="min-w-0">
+          <p className="eyebrow">{role === 'student' ? 'Student' : 'Vendor'}</p>
+          <h1 className="truncate text-[1.75rem] leading-tight font-extrabold">{displayName}</h1>
+          {user?.user_metadata?.department && (
+            <p className="text-sm text-muted-foreground truncate">{user.user_metadata.department}</p>
+          )}
         </div>
       </div>
 
-      <div className="px-4 -mt-4 space-y-4">
-        {/* Wallet Card - Only show for students */}
+      <div className="px-4 pt-4 space-y-4">
         {role === 'student' && (
-          <Card className="bg-gradient-to-r from-green-500 to-green-600 text-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-green-100 text-sm">Wallet Balance</p>
-                  <p className="text-2xl font-bold">₦{Number(walletBalance).toLocaleString()}</p>
-                </div>
-                <Wallet className="w-8 h-8 text-green-100" />
-              </div>
-              <Button 
-                variant="secondary" 
-                size="sm" 
-                className="mt-3 bg-white/20 hover:bg-white/30 text-white border-0"
-              >
-                Add Money
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Stats Cards - Only show for students */}
-        {role === 'student' && (
-          <div className="grid grid-cols-3 gap-3">
-            {profileStats.map((stat, index) => (
-              <Card key={index}>
-                <CardContent className="p-3 text-center">
-                  <div className="text-2xl mb-1">{stat.icon}</div>
-                  <div className="text-lg font-bold text-gray-900">{stat.value}</div>
-                  <div className="text-xs text-gray-500">{stat.label}</div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="w-full flex items-center justify-between rounded-2xl border-2 border-ink bg-butter px-5 py-4 text-left shadow-sticker press"
+          >
+            <div>
+              <p className="eyebrow text-ink/70 flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5" />Wallet</p>
+              <p className="font-display text-3xl font-extrabold tabular-nums">₦{Number(walletBalance).toLocaleString()}</p>
+            </div>
+            <span className="text-sm font-semibold underline underline-offset-4 decoration-2">Top up</span>
+          </button>
         )}
 
         {/* Profile Information */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-lg">Profile Information</CardTitle>
+            <CardTitle className="text-lg">Your details</CardTitle>
             {!isEditing ? (
               <Button 
                 variant="ghost" 
                 size="sm"
+                aria-label="Edit details"
                 onClick={() => setIsEditing(true)}
               >
                 <Edit className="w-4 h-4" />
@@ -224,9 +190,9 @@ const Profile = () => {
           <CardContent className="space-y-4">
             <div className="space-y-3">
               <div className="flex items-center space-x-3">
-                <Mail className="w-5 h-5 text-gray-400" />
+                <Mail className="w-5 h-5 text-ink/45" />
                 <div className="flex-1">
-                  <Label className="text-sm text-gray-500">Email</Label>
+                  <Label className="text-xs text-muted-foreground">Email</Label>
                   <p className="font-medium">{user?.email}</p>
                 </div>
               </div>
@@ -234,9 +200,9 @@ const Profile = () => {
               <Separator />
 
               <div className="flex items-center space-x-3">
-                <User className="w-5 h-5 text-gray-400" />
+                <User className="w-5 h-5 text-ink/45" />
                 <div className="flex-1">
-                  <Label className="text-sm text-gray-500">Full Name</Label>
+                  <Label className="text-xs text-muted-foreground">Full Name</Label>
                   {isEditing ? (
                     <Input 
                       value={editData.full_name}
@@ -254,9 +220,9 @@ const Profile = () => {
                 <>
                   <Separator />
                   <div className="flex items-center space-x-3">
-                    <Shield className="w-5 h-5 text-gray-400" />
+                    <Shield className="w-5 h-5 text-ink/45" />
                     <div className="flex-1">
-                      <Label className="text-sm text-gray-500">Matric Number</Label>
+                      <Label className="text-xs text-muted-foreground">Matric Number</Label>
                       {isEditing ? (
                         <Input 
                           value={editData.matric_number}
@@ -273,9 +239,9 @@ const Profile = () => {
                   <Separator />
 
                   <div className="flex items-center space-x-3">
-                    <MapPin className="w-5 h-5 text-gray-400" />
+                    <MapPin className="w-5 h-5 text-ink/45" />
                     <div className="flex-1">
-                      <Label className="text-sm text-gray-500">Department</Label>
+                      <Label className="text-xs text-muted-foreground">Department</Label>
                       {isEditing ? (
                         <Input 
                           value={editData.department}
@@ -294,9 +260,9 @@ const Profile = () => {
               <Separator />
 
               <div className="flex items-center space-x-3">
-                <Phone className="w-5 h-5 text-gray-400" />
+                <Phone className="w-5 h-5 text-ink/45" />
                 <div className="flex-1">
-                  <Label className="text-sm text-gray-500">Phone Number</Label>
+                  <Label className="text-xs text-muted-foreground">Phone Number</Label>
                   {isEditing ? (
                     <Input 
                       value={editData.phone_number}
@@ -333,34 +299,10 @@ const Profile = () => {
           </CardContent>
         </Card>
 
-        {/* Settings & Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Settings & Actions</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button variant="ghost" className="w-full justify-start">
-              <Bell className="w-5 h-5 mr-3" />
-              Notification Settings
-            </Button>
-            
-            <Button variant="ghost" className="w-full justify-start">
-              <Settings className="w-5 h-5 mr-3" />
-              App Settings
-            </Button>
-
-            <Separator />
-
-            <Button 
-              variant="ghost" 
-              className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
-              onClick={handleLogout}
-            >
-              <LogOut className="w-5 h-5 mr-3" />
-              Logout
-            </Button>
-          </CardContent>
-        </Card>
+        <Button variant="outline" className="w-full" onClick={handleLogout}>
+          <LogOut className="w-4 h-4" />
+          {isDemo ? 'Log out and switch role' : 'Log out'}
+        </Button>
       </div>
     </div>
   );

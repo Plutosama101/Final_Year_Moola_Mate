@@ -1,94 +1,64 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. */
+/*
+  SnappyEats design system: warm paper, ink outlines, flat pastel accents.
+  Raw palette lives here as HSL channels so Tailwind can apply opacity.
+*/
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --paper: 39 69% 95%;      /* #FBF5EA */
+    --ink: 24 10% 10%;        /* #1C1917 */
+    --butter: 47 100% 74%;    /* #FFE27A */
+    --blush: 336 100% 85%;    /* #FFB3D1 */
+    --lilac: 257 100% 89%;    /* #D8C8FF */
+    --sky: 211 100% 83%;      /* #A9D3FF */
+    --mint: 141 59% 82%;      /* #B7EBC9 */
+    --tomato: 12 88% 56%;     /* #F2542D */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --background: var(--paper);
+    --foreground: var(--ink);
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --card: 43 100% 99%;
+    --card-foreground: var(--ink);
 
-    --primary: 24 95% 53%;
-    --primary-foreground: 0 0% 98%;
+    --popover: 43 100% 99%;
+    --popover-foreground: var(--ink);
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --primary: var(--ink);
+    --primary-foreground: var(--paper);
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --secondary: 39 42% 90%;
+    --secondary-foreground: var(--ink);
 
-    --accent: 34 100% 62%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --muted: 39 42% 90%;
+    --muted-foreground: 28 9% 38%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --accent: var(--butter);
+    --accent-foreground: var(--ink);
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 24 95% 53%;
+    --destructive: 5 77% 56%;
+    --destructive-foreground: 0 0% 100%;
 
-    --radius: 0.75rem;
+    --border: 38 33% 83%;
+    --input: 24 10% 10%;
+    --ring: var(--ink);
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --radius: 1rem;
 
-    --success: 142 76% 36%;
+    --success: 142 55% 32%;
     --warning: 38 92% 50%;
-  }
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 24 95% 53%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 34 100% 62%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 24 95% 53%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-
-    --success: 142 76% 36%;
-    --warning: 38 92% 50%;
+    --sidebar-background: var(--paper);
+    --sidebar-foreground: var(--ink);
+    --sidebar-primary: var(--ink);
+    --sidebar-primary-foreground: var(--paper);
+    --sidebar-accent: var(--butter);
+    --sidebar-accent-foreground: var(--ink);
+    --sidebar-border: 38 33% 83%;
+    --sidebar-ring: var(--ink);
   }
 }
 
@@ -97,21 +67,61 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    font-optical-sizing: auto;
+  }
+
+  /* Paper grain: a fixed noise layer so flat colours don't look digital. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.08 0 0 0 0 0.06 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
   }
 }
 
 @layer components {
   .mobile-container {
-    @apply max-w-md mx-auto bg-background min-h-screen;
+    @apply max-w-md mx-auto min-h-screen bg-background md:border-x-2 md:border-ink;
   }
-  
-  .gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
+
+  /* Hard offset shadow, like a sticker on paper. */
+  .sticker {
+    @apply border-2 border-ink shadow-sticker;
   }
-  
-  .shadow-soft {
-    box-shadow: 0 2px 15px -3px rgba(0, 0, 0, 0.07), 0 10px 20px -2px rgba(0, 0, 0, 0.04);
+
+  .press {
+    @apply transition-[transform,box-shadow] duration-100 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+
+  /* Highlighter stroke behind a word. */
+  .highlight {
+    @apply relative inline-block px-1;
+    background: linear-gradient(104deg, transparent 2%, hsl(var(--blush)) 4%, hsl(var(--blush)) 96%, transparent 98%);
+    background-size: 100% 70%;
+    background-position: 0 70%;
+    background-repeat: no-repeat;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground;
   }
 }
